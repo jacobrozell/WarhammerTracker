@@ -1,78 +1,72 @@
 import SwiftUI
 import SwiftData
 
-/// Armies tab. M1 scaffold: empty state + a minimal read-only army list that demonstrates
-/// the domain layer (crest resolution + model-weighted progress). Full inline editing,
-/// filters, stats, and meters are specced in `docs/ios-spec/03-armies.md` and `06`.
+/// Armies tab (M2): stats header, collection meter, and editable army cards with full unit
+/// CRUD / advance / merge. Filters, search, sort (M3) and per-model squad UI (M4) are
+/// specced separately. See `docs/ios-spec/03-armies.md`.
 struct ArmiesScreen: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Army.sortIndex) private var armies: [Army]
     @Query private var configs: [AppConfiguration]
 
+    @State private var showAddArmy = false
+
     private var overrides: [FactionPresetOverride] { configs.first?.factionOverrides ?? [] }
     private var globalPipeline: [PipelineStage]? { configs.first?.globalPipeline }
+    private var resolvedGlobal: [PipelineStage] { Pipeline.resolve(globalPipeline) }
+    private var armyNames: [String] { armies.map(\.name) }
 
     var body: some View {
         Group {
             if armies.isEmpty {
                 emptyState
             } else {
-                List(armies) { army in
-                    ArmyRowSummary(army: army,
-                                   overrides: overrides,
-                                   pipeline: Pipeline.forArmy(army, global: globalPipeline))
+                ScrollView {
+                    LazyVStack(spacing: 16) {
+                        ArmyStatsHeader(armies: armies, pipeline: resolvedGlobal)
+                        ForEach(armies) { army in
+                            ArmyCard(army: army, overrides: overrides,
+                                     globalPipeline: globalPipeline, allArmyNames: armyNames)
+                        }
+                    }
+                    .padding()
                 }
             }
         }
         .navigationTitle("Armies")
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button("New army", systemImage: "plus") { showAddArmy = true }
+                if !armies.isEmpty {
+                    Menu("View", systemImage: "rectangle.expand.vertical") {
+                        Button("Expand all") { ArmyStore.setCollapseAll(false, in: context) }
+                        Button("Collapse all") { ArmyStore.setCollapseAll(true, in: context) }
+                    }
+                }
+            }
+        }
         .dataPortToolbar(.armies)
+        .sheet(isPresented: $showAddArmy) {
+            AddArmySheet { game, faction, name in
+                ArmyStore.addArmy(name: name, game: game, faction: faction, in: context)
+            }
+        }
     }
 
     private var emptyState: some View {
         ContentUnavailableView {
             Label("No armies yet", systemImage: "shield")
         } description: {
-            Text("Import warhammer_armies.csv via the Data menu, or load the sample collection. Then switch to the Paint Rack tab for paints.")
+            Text("Import warhammer_armies.csv via the Data menu, add a new army, or load the sample collection. Then switch to the Paint Rack tab for paints.")
         } actions: {
-            Button("Load sample data") {
-                _ = DataActions.loadSample(ctx: context)
-            }
-            .buttonStyle(.borderedProminent)
+            Button("Load sample data") { _ = DataActions.loadSample(ctx: context) }
+                .buttonStyle(.borderedProminent)
+            Button("New army") { showAddArmy = true }
         }
     }
 }
 
-/// Minimal army summary row: resolved crest, name, meta, percent complete.
-private struct ArmyRowSummary: View {
-    let army: Army
-    let overrides: [FactionPresetOverride]
-    let pipeline: [PipelineStage]
-
-    var body: some View {
-        let p = army.presentation(overrides: overrides)
-        let pct = Int((Pipeline.progress(of: army.units, pipeline) * 100).rounded())
-
-        HStack(spacing: 12) {
-            Text(p.crest)
-                .font(.system(.caption, design: .serif).weight(.bold))
-                .padding(6)
-                .frame(minWidth: 40)
-                .background(Color(hex: p.colorHex), in: RoundedRectangle(cornerRadius: 8))
-                .foregroundStyle(.black)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(army.name).font(.headline)
-                Text("\(army.game) · \(army.faction) · \(army.units.count) entries")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text("\(pct)%").font(.system(.body, design: .serif)).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(army.name), \(army.faction), \(pct) percent complete")
-    }
-}
-
-#Preview {
+#Preview("Empty") {
     NavigationStack { ArmiesScreen() }
         .modelContainer(AppContainer.previewContainer())
 }

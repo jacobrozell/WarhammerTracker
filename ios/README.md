@@ -5,9 +5,10 @@ A starter SwiftUI / SwiftData / Swift Testing project implementing **Milestone 1
 two-tab shell with empty states, and ships the full pure-logic core (models, pipeline,
 progress, members, tags, source-match, faction catalogue) with unit tests.
 
-This is a **foundation**, not the finished app. Milestones **M1 (Foundation)** and
-**M5 (Import/Export/Backup/Demo)** are implemented; M2–M4, M6–M7 (full Armies/Paint UI,
-filters, settings, undo) are specced but not yet built — see
+This is a **foundation**, not the finished app. Milestones **M1 (Foundation)**,
+**M2 (Armies UI)**, and **M5 (Import/Export/Backup/Demo)** are implemented; M3 (filters/
+search/sort), M4 (per-model squad UI), M6 (settings/theming/undo), and M7 (test hardening)
+are specced but not yet built — see
 [`docs/ios-spec/12-roadmap-acceptance.md`](../docs/ios-spec/12-roadmap-acceptance.md).
 
 ## Generating the Xcode project
@@ -55,8 +56,22 @@ MusterRollTests/  Swift Testing suites
   resolution, fallback, override precedence).
 - `AppContainer` (on-disk + in-memory preview), singleton `AppConfiguration`, theme applied at
   root.
-- Two-tab `RootView` with Armies / Paint Rack empty-state shells.
+- Two-tab `RootView`; Paint Rack shows a read-only grid (full CRUD is M-later).
 - Swift Testing suites for the pure logic.
+
+## What's implemented (M2 — Armies UI)
+
+- `ArmyStatsHeader` (7 stat tiles + stacked collection meter & legend).
+- `ArmyCard` (resolved crest + accent, name/meta/percent, collapse, army actions:
+  reset theme / rename / delete) with a per-army stacked meter.
+- `UnitRow` inline editing (name, source, qty stepper, tinted state menu, spearhead star,
+  multiline notes) + row actions (advance, duplicate, move, remove) and squad summary.
+- Footer actions: add unit, advance all, merge duplicates.
+- Sheets: new army (game/faction pickers), add unit, rename army, move unit.
+- `ArmyStore` mutations (add/rename/delete army, add/duplicate/move/delete unit, set state/
+  qty/spearhead, advance, advance-all, merge duplicates, member resize) — undo-ready.
+- Toolbar: new army, expand/collapse all.
+- Swift Testing `ArmyStoreTests` for the mutations.
 
 ## What's implemented (M5)
 
