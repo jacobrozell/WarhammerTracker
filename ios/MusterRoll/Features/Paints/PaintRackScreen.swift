@@ -4,6 +4,7 @@ import SwiftData
 /// Paint Rack tab. M1 scaffold: empty state + a minimal read-only grid. Full CRUD, filters,
 /// source linking, and stats are specced in `docs/ios-spec/05-paints.md`.
 struct PaintRackScreen: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Paint.name) private var paints: [Paint]
 
     private let columns = [GridItem(.adaptive(minimum: 160), spacing: 12)]
@@ -24,15 +25,19 @@ struct PaintRackScreen: View {
             }
         }
         .navigationTitle("Paint Rack")
+        .dataPortToolbar(.paints)
     }
 
     private var emptyState: some View {
         ContentUnavailableView {
             Label("No paints yet", systemImage: "paintpalette")
         } description: {
-            Text("Import warhammer_paint_inventory.csv, use the template, or load the sample collection.")
+            Text("Import warhammer_paint_inventory.csv via the Data menu, or load the sample collection.")
         } actions: {
-            Button("Add paint") { }.buttonStyle(.borderedProminent)
+            Button("Load sample data") {
+                _ = DataActions.loadSample(ctx: context)
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 }

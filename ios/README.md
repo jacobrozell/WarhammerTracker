@@ -5,8 +5,9 @@ A starter SwiftUI / SwiftData / Swift Testing project implementing **Milestone 1
 two-tab shell with empty states, and ships the full pure-logic core (models, pipeline,
 progress, members, tags, source-match, faction catalogue) with unit tests.
 
-This is a **foundation**, not the finished app. Features M2–M7 (full Armies/Paint UI,
-filters, import/export, settings, undo) are specced but not yet built — see
+This is a **foundation**, not the finished app. Milestones **M1 (Foundation)** and
+**M5 (Import/Export/Backup/Demo)** are implemented; M2–M4, M6–M7 (full Armies/Paint UI,
+filters, settings, undo) are specced but not yet built — see
 [`docs/ios-spec/12-roadmap-acceptance.md`](../docs/ios-spec/12-roadmap-acceptance.md).
 
 ## Generating the Xcode project
@@ -56,5 +57,18 @@ MusterRollTests/  Swift Testing suites
   root.
 - Two-tab `RootView` with Armies / Paint Rack empty-state shells.
 - Swift Testing suites for the pure logic.
+
+## What's implemented (M5)
+
+- `CSV` parser/writer (RFC-4180 quoting, BOM, CRLF, TSV/semicolon detection); `HeaderMap`
+  and field normalizers.
+- Armies + Paints CSV import (grouping, squad members, dup merge, warnings) and export.
+- JSON full backup: web-compatible `Snapshot` DTOs, `BackupSanitizer` (size/strict-keys/cap/
+  clamp/`safeColor`), `BackupCodec` export + restore.
+- `CollectionStore` (replace/append/clear) builds models from drafts.
+- `DemoLoader` loads the bundled `Resources/*.csv` through the real import pipeline.
+- A minimal **Data** toolbar menu on both tabs: import (replace/append), export CSV, full
+  backup, restore, sample data, clear all.
+- Swift Testing suites for CSV, import, backup sanitizer, and apply.
 
 Each source file cites the web module it mirrors.

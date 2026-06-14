@@ -25,16 +25,19 @@ struct ArmiesScreen: View {
             }
         }
         .navigationTitle("Armies")
+        .dataPortToolbar(.armies)
     }
 
     private var emptyState: some View {
         ContentUnavailableView {
             Label("No armies yet", systemImage: "shield")
         } description: {
-            Text("Import warhammer_armies.csv, download the template, or load the sample collection. Then switch to the Paint Rack tab for paints.")
+            Text("Import warhammer_armies.csv via the Data menu, or load the sample collection. Then switch to the Paint Rack tab for paints.")
         } actions: {
-            // Import / template / new-army / sample wiring arrives with M2/M5.
-            Button("New army") { }.buttonStyle(.borderedProminent)
+            Button("Load sample data") {
+                _ = DataActions.loadSample(ctx: context)
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 }
