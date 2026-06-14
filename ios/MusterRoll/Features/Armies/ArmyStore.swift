@@ -41,6 +41,7 @@ enum ArmyStore {
     }
 
     static func delete(_ army: Army, in ctx: ModelContext) {
+        UndoService.shared.record(.deleteArmy(UndoService.snapshot(army)))
         ctx.delete(army)
         try? ctx.save()
     }
@@ -82,6 +83,7 @@ enum ArmyStore {
     }
 
     static func delete(_ unit: Unit, in ctx: ModelContext) {
+        UndoService.shared.record(.deleteUnit(UndoService.snapshot(unit)))
         let army = unit.army
         ctx.delete(unit)
         if let army { renumber(army) }
@@ -120,7 +122,7 @@ enum ArmyStore {
 
     static func setState(_ unit: Unit, _ state: String, in ctx: ModelContext) {
         guard unit.state != state else { return }
-        // (M6) record undo here.
+        UndoService.shared.record(.unitState(id: unit.id, previous: unit.state))
         unit.state = state
         try? ctx.save()
     }
@@ -148,13 +150,25 @@ enum ArmyStore {
     @discardableResult
     static func advanceAll(in army: Army, global: [PipelineStage]?, in ctx: ModelContext) -> Int {
         let pipeline = Pipeline.forArmy(army, global: global)
-        var changed = 0
-        for u in army.units where Pipeline.canAdvance(u, pipeline) {
-            Pipeline.advanceOneStep(u, pipeline)
-            changed += 1
+        let targets = army.units.filter { Pipeline.canAdvance($0, pipeline) }
+        guard !targets.isEmpty else { return 0 }
+        UndoService.shared.record(.batchStates(targets.map { ($0.id, $0.state) }))
+        for u in targets { Pipeline.advanceOneStep(u, pipeline) }
+        try? ctx.save()
+        return targets.count
+    }
+
+    /// Advance every unit in a set one step (mirrors `advanceVisibleUnits`). Returns count.
+    @discardableResult
+    static func advanceUnits(_ units: [Unit], global: [PipelineStage]?, in ctx: ModelContext) -> Int {
+        let targets = units.filter { Pipeline.canAdvance($0, Pipeline.resolve($0.army?.customPipeline ?? global)) }
+        guard !targets.isEmpty else { return 0 }
+        UndoService.shared.record(.batchStates(targets.map { ($0.id, $0.state) }))
+        for u in targets {
+            Pipeline.advanceOneStep(u, Pipeline.resolve(u.army?.customPipeline ?? global))
         }
-        if changed > 0 { try? ctx.save() }
-        return changed
+        try? ctx.save()
+        return targets.count
     }
 
     // MARK: Merge duplicates

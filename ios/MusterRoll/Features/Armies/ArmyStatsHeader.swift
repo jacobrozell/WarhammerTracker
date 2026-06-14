@@ -1,14 +1,17 @@
 import SwiftUI
 
 /// Collection stats tiles + overall progress meter. Mirrors `renderArmyStats`.
-/// M2 shows unfiltered totals; the `(filtered)` scoping arrives with filters in M3.
+/// `units`/`armyCount` are the scoped set when filters are active; `scoped` adds the
+/// "(filtered)" labels.
 struct ArmyStatsHeader: View {
-    let armies: [Army]
+    let units: [Unit]
+    let armyCount: Int
     let pipeline: [PipelineStage]
-
-    private var units: [Unit] { armies.flatMap(\.units) }
+    var scoped: Bool = false
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 8)]
+
+    private func label(_ base: String) -> String { scoped ? "\(base) (filtered)" : base }
 
     var body: some View {
         let u = units
@@ -22,18 +25,18 @@ struct ArmyStatsHeader: View {
 
         VStack(spacing: 12) {
             LazyVGrid(columns: columns, spacing: 8) {
-                StatTile(value: u.count, label: "Unit Entries")
-                StatTile(value: models, label: "Models (est.)", accent: true)
-                StatTile(value: based, label: "Based")
-                StatTile(value: done, label: "Done")
+                StatTile(value: u.count, label: label("Unit Entries"))
+                StatTile(value: models, label: label("Models (est.)"), accent: true)
+                StatTile(value: based, label: label("Based"))
+                StatTile(value: done, label: label("Done"))
                 StatTile(value: wip, label: "In Progress")
                 StatTile(value: todo, label: "On the Sprue")
-                StatTile(value: armies.count, label: "Armies")
+                StatTile(value: armyCount, label: label("Armies"))
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("Collection Progress (by model count)")
+                    Text(scoped ? "Filtered Progress (by model count)" : "Collection Progress (by model count)")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Text("\(overall)%").font(.caption.weight(.semibold))

@@ -4,6 +4,8 @@ import SwiftData
 @main
 struct MusterRollApp: App {
     let container: ModelContainer
+    @State private var toast = ToastCenter()
+    @State private var undo = UndoService.shared
 
     init() {
         container = AppContainer.make()
@@ -12,6 +14,9 @@ struct MusterRollApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(toast)
+                .environment(undo)
+                .toastOverlay()
         }
         .modelContainer(container)
     }

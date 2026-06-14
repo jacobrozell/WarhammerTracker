@@ -9,23 +9,26 @@ struct ArmyCard: View {
     let overrides: [FactionPresetOverride]
     let globalPipeline: [PipelineStage]?
     let allArmyNames: [String]
+    /// Filtered/sorted units to display (from `ArmyFilter`). Card stats reflect this set,
+    /// matching the web (`armyBlock` receives the visible units).
+    let visibleUnits: [Unit]
 
     @State private var showAddUnit = false
     @State private var showRename = false
     @State private var confirmDelete = false
 
     private var pipeline: [PipelineStage] { Pipeline.forArmy(army, global: globalPipeline) }
-    private var usesSpearhead: Bool { army.units.contains { $0.spearhead != nil } }
-    private var percent: Int { Int((Pipeline.progress(of: army.units, pipeline) * 100).rounded()) }
+    private var usesSpearhead: Bool { visibleUnits.contains { $0.spearhead != nil } }
+    private var percent: Int { Int((Pipeline.progress(of: visibleUnits, pipeline) * 100).rounded()) }
 
     var body: some View {
         let pres = army.presentation(overrides: overrides)
         VStack(alignment: .leading, spacing: 10) {
             header(pres)
-            ProgressMeter(segments: Pipeline.segments(of: army.units, pipeline), height: 8)
+            ProgressMeter(segments: Pipeline.segments(of: visibleUnits, pipeline), height: 8)
 
             if !army.isCollapsed {
-                ForEach(army.orderedUnits) { unit in
+                ForEach(visibleUnits) { unit in
                     UnitRow(unit: unit, pipeline: pipeline, showSpearhead: usesSpearhead,
                             otherArmyNames: allArmyNames.filter { $0 != army.name })
                     Divider()
@@ -66,7 +69,7 @@ struct ArmyCard: View {
                     CrestBadge(text: pres.crest, colorHex: pres.colorHex)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(army.name).font(.headline)
-                        Text("\(army.game) · \(army.faction) · \(army.units.count) entries\(army.customPipeline?.isEmpty == false ? " · custom pipeline" : "")")
+                        Text("\(army.game) · \(army.faction) · \(visibleUnits.count) entries\(army.customPipeline?.isEmpty == false ? " · custom pipeline" : "")")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()

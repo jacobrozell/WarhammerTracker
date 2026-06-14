@@ -5,11 +5,10 @@ A starter SwiftUI / SwiftData / Swift Testing project implementing **Milestone 1
 two-tab shell with empty states, and ships the full pure-logic core (models, pipeline,
 progress, members, tags, source-match, faction catalogue) with unit tests.
 
-This is a **foundation**, not the finished app. Milestones **M1 (Foundation)**,
-**M2 (Armies UI)**, and **M5 (Import/Export/Backup/Demo)** are implemented; M3 (filters/
-search/sort), M4 (per-model squad UI), M6 (settings/theming/undo), and M7 (test hardening)
-are specced but not yet built — see
-[`docs/ios-spec/12-roadmap-acceptance.md`](../docs/ios-spec/12-roadmap-acceptance.md).
+This is a **working app**. Milestones **M1–M6** are implemented (foundation, Armies UI,
+filters/search/sort, Paint Rack CRUD + per-model squad tracking, import/export/backup, and
+settings/theming/undo). Only **M7** (test-coverage hardening + final a11y polish) remains —
+see [`docs/ios-spec/12-roadmap-acceptance.md`](../docs/ios-spec/12-roadmap-acceptance.md).
 
 ## Generating the Xcode project
 
@@ -72,6 +71,20 @@ MusterRollTests/  Swift Testing suites
   qty/spearhead, advance, advance-all, merge duplicates, member resize) — undo-ready.
 - Toolbar: new army, expand/collapse all.
 - Swift Testing `ArmyStoreTests` for the mutations.
+
+## What's implemented (M3 / M4 / M6)
+
+- **M3 — Filters/search/sort:** `ArmyFilter` (visible-armies builder) + `ArmyFilterBar`
+  (game/faction/state/source/tag menus, quick-view segmented control, spearhead toggle,
+  sort pickers), debounced-style search, persisted prefs, scoped `(filtered)` stats,
+  filtered-empty state, advance-visible.
+- **M4 — Paint Rack + squads:** full paint CRUD (`PaintStore`, `AddEditPaintSheet`),
+  type/brand/stock filters, scoped stats, source → Armies deep link (`AppRouter`); per-model
+  squad expansion in `UnitRow` (`SquadStore`, `SquadMemberRow`).
+- **M6 — Settings/theme/undo:** `SettingsScreen` (theme picker, global pipeline editor,
+  faction crest/colour overrides), `UndoService` (delete unit/army, state change, bulk
+  advance — wired to the Undo toolbar button), `ToastCenter`, and the 14-day backup reminder.
+- Tests: `ArmyFilterTests`, `SquadStoreTests`, `PaintStoreTests`, `UndoServiceTests`.
 
 ## What's implemented (M5)
 

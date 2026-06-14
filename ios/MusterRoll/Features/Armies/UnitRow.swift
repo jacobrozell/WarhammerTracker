@@ -14,12 +14,15 @@ struct UnitRow: View {
 
     @State private var showMove = false
     @State private var confirmDelete = false
+    @State private var expanded = false
 
     private var canAdvance: Bool { Pipeline.next(after: unit.state, in: pipeline) != nil || unit.hasSquadMembers && Pipeline.canAdvance(unit, pipeline) }
+    private var trackable: Bool { unit.modelCount >= 2 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
+                if trackable { squadToggle }
                 TextField("Unit name", text: $unit.name)
                     .font(.body.weight(.medium))
                     .textInputAutocapitalization(.words)
@@ -71,13 +74,31 @@ struct UnitRow: View {
             }
 
             if unit.hasSquadMembers {
-                Text(Members.stateSummary(of: unit))
-                    .font(.caption2).foregroundStyle(.secondary)
+                HStack {
+                    Text(Members.stateSummary(of: unit))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Track as single", systemImage: "person.fill") {
+                        expanded = false
+                        SquadStore.disable(unit, in: ctx)
+                    }
+                    .labelStyle(.iconOnly).font(.caption2).buttonStyle(.borderless)
+                    .accessibilityLabel("Track as single unit")
+                }
             }
 
             TextField("Notes", text: $unit.notes, axis: .vertical)
                 .font(.caption)
                 .lineLimit(1...3)
+
+            if unit.hasSquadMembers && expanded {
+                VStack(spacing: 4) {
+                    ForEach(unit.orderedMembers) { member in
+                        SquadMemberRow(unit: unit, member: member, pipeline: pipeline)
+                    }
+                }
+                .padding(.leading, 12)
+            }
         }
         .padding(.vertical, 4)
         .confirmationDialog("Remove \"\(unit.name)\"?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -89,6 +110,26 @@ struct UnitRow: View {
             }
             .presentationDetents([.medium])
         }
+    }
+
+    /// Squad expand/enable toggle. Cycles off → on+expanded → collapsed → expanded.
+    private var squadToggle: some View {
+        Button {
+            if !unit.hasSquadMembers {
+                SquadStore.enable(unit, in: ctx)
+                expanded = true
+            } else {
+                expanded.toggle()
+            }
+        } label: {
+            Image(systemName: unit.hasSquadMembers
+                  ? (expanded ? "chevron.down" : "chevron.right")
+                  : "person.3")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Per-model tracking")
     }
 
     private func army(named name: String) -> Army? {
